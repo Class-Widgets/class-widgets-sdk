@@ -14,7 +14,7 @@ from typing import Optional
 import click
 
 from ClassWidgets.SDK.tools.manifest import PluginManifestModel
-from ClassWidgets.SDK import PLUGIN_API_VERSION, __version__ as sdk_version
+from ClassWidgets.SDK import __plugin_api_version__, __version__ as sdk_version
 
 
 # --- Visual & Text Assets ---
@@ -360,7 +360,7 @@ def create_plugin(plugin_dir: Optional[str], force: bool):
         author=author,
         description=description,
         version="1.0.0",
-        api_version=f"~={PLUGIN_API_VERSION}",
+        api_version=f"~={__plugin_api_version__}",
         entry="main.py",
         url=url,
         icon="icon.png",

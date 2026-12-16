@@ -6,14 +6,14 @@ import click
 import sys
 from pathlib import Path
 
-from ClassWidgets.SDK import PLUGIN_API_VERSION, __version__ as sdk_version
+from ClassWidgets.SDK import __plugin_api_version__, __version__ as sdk_version
 
 
 def print_header():
     """打印帮助头部信息"""
     click.clear()
     click.secho("Class Widgets 2 Plugin SDK", fg='green', bold=True)
-    click.secho(f"SDK 版本: {sdk_version} | Plugin API: {PLUGIN_API_VERSION}", fg='cyan')
+    click.secho(f"SDK 版本: {sdk_version} | Plugin API: {__plugin_api_version__}", fg='cyan')
     click.secho("=" * 50, dim=True)
     click.echo("")
 

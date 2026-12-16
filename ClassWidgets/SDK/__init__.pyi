@@ -11,7 +11,7 @@ from .api import PluginAPI
 from .notification import NotificationProvider, NotificationLevel, NotificationData, NotificationProviderConfig
 
 __version__: str
-PLUGIN_API_VERSION = str
+__plugin_api_version__: str
 __author__: str
 
 __all__ = [
@@ -23,6 +23,6 @@ __all__ = [
     'NotificationData',
     'NotificationProviderConfig',
     "__version__",
-    'PLUGIN_API_VERSION',
+    '__plugin_api_version__',
     "__author__",
 ]

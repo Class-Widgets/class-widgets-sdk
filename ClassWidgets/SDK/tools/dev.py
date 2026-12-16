@@ -10,7 +10,7 @@ from pathlib import Path
 
 import click
 
-from ClassWidgets.SDK import PLUGIN_API_VERSION
+from ClassWidgets.SDK import __plugin_api_version__
 from ClassWidgets.SDK import __version__ as sdk_version
 from ClassWidgets.SDK.tools.dev_host import (
     PROJECT_CONFIG_FILENAME,
@@ -318,7 +318,7 @@ def dev_run(
             f"插件：{manifest.name} ({manifest.id}) v{manifest.version}",
             (
                 f"API：插件 {manifest.api_version} | 宿主 {candidate.api_version}"
-                f" | SDK {sdk_version} (Plugin API {PLUGIN_API_VERSION})"
+                f" | SDK {sdk_version} (Plugin API {__plugin_api_version__})"
             ),
             f"源码目录：{plugin_root}",
             (
@@ -425,7 +425,7 @@ def dev_doctor(plugin_dir: Path) -> None:
             click.secho(
                 f"[OK] 插件清单：{manifest.name} ({manifest.id}) v{manifest.version}", fg="green"
             )
-            click.echo(f"[INFO] SDK {sdk_version} | Plugin API {PLUGIN_API_VERSION}")
+            click.echo(f"[INFO] SDK {sdk_version} | Plugin API {__plugin_api_version__}")
         except DevHostError as error:
             click.secho(f"[FAIL] {error}", fg="red")
 

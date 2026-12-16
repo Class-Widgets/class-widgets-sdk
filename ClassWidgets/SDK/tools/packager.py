@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import List, Optional, Dict, Any
 import click
 
-from ClassWidgets.SDK import PLUGIN_API_VERSION, __version__ as sdk_version
+from ClassWidgets.SDK import __plugin_api_version__, __version__ as sdk_version
 
 
 def tr(en: str, cn: str) -> str:
@@ -258,7 +258,7 @@ def pack_plugin(plugin_dir: Optional[str], output: Optional[str], file_format: s
     """
     click.clear()
     click.secho("Class Widgets Plugin Packager", fg='green', bold=True)
-    click.secho(f"SDK {sdk_version} | Plugin API {PLUGIN_API_VERSION}", fg='cyan')
+    click.secho(f"SDK {sdk_version} | Plugin API {__plugin_api_version__}", fg='cyan')
     click.secho("-" * 30, dim=True)
 
     # 1. Determine Source
