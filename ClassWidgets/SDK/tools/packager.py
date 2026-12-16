@@ -13,6 +13,8 @@ from pathlib import Path
 from typing import List, Optional, Dict, Any
 import click
 
+from ClassWidgets.SDK import PLUGIN_API_VERSION, __version__ as sdk_version
+
 
 def tr(en: str, cn: str) -> str:
     """Return bilingual text string."""
@@ -256,6 +258,7 @@ def pack_plugin(plugin_dir: Optional[str], output: Optional[str], file_format: s
     """
     click.clear()
     click.secho("Class Widgets Plugin Packager", fg='green', bold=True)
+    click.secho(f"SDK {sdk_version} | Plugin API {PLUGIN_API_VERSION}", fg='cyan')
     click.secho("-" * 30, dim=True)
 
     # 1. Determine Source

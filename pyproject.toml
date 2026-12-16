@@ -10,7 +10,8 @@ readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
     "pydantic",
-    "click"
+    "click",
+    "packaging"
 ]
 
 [tool.hatch.version]
@@ -45,3 +46,5 @@ cw-plugin-init = "ClassWidgets.SDK.tools.scaffold:create_plugin"
 cw-plugin-pack = "ClassWidgets.SDK.tools.packager:pack_plugin"
 cw-help = "ClassWidgets.SDK.tools.help:show_help"
 cw-plugin-publish = "ClassWidgets.SDK.tools.publisher:publish_plugin"
+cw-plugin = "ClassWidgets.SDK.tools.dev:cli"
+cw-plugin-dev = "ClassWidgets.SDK.tools.dev:dev"

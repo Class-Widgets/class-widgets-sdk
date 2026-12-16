@@ -4,6 +4,7 @@ Scaffold new CW plugin projects.
 """
 import sys
 import os
+import json
 import time
 import textwrap
 import shutil
@@ -13,7 +14,7 @@ from typing import Optional
 import click
 
 from ClassWidgets.SDK.tools.manifest import PluginManifestModel
-from ClassWidgets.SDK import __version__ as sdk_version
+from ClassWidgets.SDK import PLUGIN_API_VERSION, __version__ as sdk_version
 
 
 # --- Visual & Text Assets ---
@@ -35,6 +36,7 @@ GITIGNORE_TEMPLATE = textwrap.dedent("""\
     build/
     *.egg-info/
     *.cwplugin
+    .cwdev/
 """)
 
 PYPROJECT_TEMPLATE = textwrap.dedent("""\
@@ -161,6 +163,7 @@ class PluginScaffold:
         # 2. Define File Generation Tasks
         files = {
             "cwplugin.json": self._generate_manifest,
+            ".cwdev.json": self._generate_dev_config,
             self.manifest.entry: self._generate_entry,
             "README.md": self._generate_readme,
             ".gitignore": lambda: GITIGNORE_TEMPLATE,
@@ -226,6 +229,19 @@ class PluginScaffold:
         return None
 
     def _generate_manifest(self): return "" # Handled specially inside _write
+
+    def _generate_dev_config(self):
+        return json.dumps(
+            {
+                "host": "auto",
+                "work_dir": ".cwdev/work",
+                "watch": ["**/*.py", "qml/**/*.qml", "cwplugin.json"],
+                "shared_data": False,
+                "pass_args": [],
+            },
+            ensure_ascii=False,
+            indent=2,
+        ) + "\n"
 
     def _generate_entry(self):
         return ENTRY_PY_TEMPLATE.format(**self.manifest.__dict__)
@@ -344,7 +360,7 @@ def create_plugin(plugin_dir: Optional[str], force: bool):
         author=author,
         description=description,
         version="1.0.0",
-        api_version=f">={sdk_version}",
+        api_version=f"~={PLUGIN_API_VERSION}",
         entry="main.py",
         url=url,
         icon="icon.png",
@@ -358,6 +374,12 @@ def create_plugin(plugin_dir: Optional[str], force: bool):
 
         # --- 6. Success ---
         click.echo("\n" + click.style(tr("Done!", "创建成功！"), fg='green', bold=True))
+        click.echo(
+            tr(
+                f"SDK {sdk_version} | Plugin API {manifest.api_version}",
+                f"SDK {sdk_version} | 插件 API {manifest.api_version}",
+            )
+        )
         click.echo(tr("Get started:", "开始开发：") + "\n")
 
         if target_path != Path.cwd():

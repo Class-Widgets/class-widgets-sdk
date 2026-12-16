@@ -4,7 +4,8 @@ Class Widgets 2 Plugin SDK (Runtime Tools)
 import sys
 from typing import TYPE_CHECKING
 
-__version__ = '0.7.0'
+__version__ = '0.7.1'
+PLUGIN_API_VERSION = '0.7.0'
 __author__ = 'Class Widgets Official'
 
 if TYPE_CHECKING:
@@ -63,6 +64,7 @@ __all__ = [
     'ApplicationAPI',
     'DiagnosticsAPI',
     '__version__', 
+    'PLUGIN_API_VERSION',
     '__author__'
 ]
 

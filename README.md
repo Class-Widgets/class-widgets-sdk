@@ -78,7 +78,39 @@ class MyPlugin(CW2Plugin):
         )
 ```
 
-### 4. 打包
+### 4. 调试
+直接把开发目录作为插件启动主程序，不需要复制文件或先打包：
+
+```bash
+cw-plugin dev run
+```
+
+SDK 会自动查找本机安装的打包版或同级源码仓库，也可以通过 `--app <exe>` / `--source <目录>` 指定；第一次选择后会记住宿主。插件源码从当前目录直接加载，日志显示在当前终端，并使用独立的开发数据目录。
+
+```bash
+cw-plugin dev run --watch              # 插件文件变化后自动重启
+cw-plugin dev run --shared-data        # 关闭数据隔离，使用正式配置目录
+cw-plugin dev use --list               # 列出扫描到的可用宿主
+cw-plugin dev use 2                    # 切换到第 2 个宿主（switch 是同义命令）
+cw-plugin dev doctor                   # 检查宿主、配置和 API 兼容性
+```
+
+在插件目录放置 `.cwdev.json` 可以自定义行为：
+
+```json
+{
+  "host": "../Class-Widgets-2",
+  "work_dir": ".cwdev/work",
+  "watch": ["**/*.py", "qml/**/*.qml"],
+  "shared_data": false,
+  "pass_args": []
+}
+```
+
+开发插件在 `dev run` 会话中始终启用且不可关闭；开发模式默认隔离开数据和日志，并自动将 `tutorial_completed`、`debug_mode` 视为 `true`。`shared_data: true` 或 `--shared-data` 可关闭隔离。
+`watch` 支持具体文件、目录以及 glob 通配符（如 `**/*.py`、`qml/*.qml`）。
+
+### 5. 打包
 使用附带的 CLI 工具构建并打包插件为可分发的 `.cwplugin` 或 `.zip` 文件：
 
 ```bash
@@ -88,11 +120,18 @@ cw-plugin-pack
 ## 工具
 SDK 包含了强大的命令行工具，用于插件开发和分发：
 
+| SDK 工具版本 | 支持/生成的 Plugin API |
+| :--- | :--- |
+| `0.7.1` | `~=0.7.0`（仅工具更新，无 API 变更） |
+
 | 命令 | 描述 |
 | :--- | :--- |
 | `cw-plugin-init` | 生成新的插件项目脚手架。 |
+| `cw-plugin dev run` | 直接运行开发目录中的插件，无需复制或打包。 |
 | `cw-plugin-pack` | 构建并打包插件为可分发的 `.cwplugin` 或 `.zip` 文件。 |
 | `cw-plugin-publish` | 将插件发布到 Class Widgets 插件注册中心。 |
+
+> `class-widgets-sdk` 的版本表示开发工具版本，`cwplugin.json` 中的 `api_version` 表示插件 API 契约；两者独立管理。
 
 
 <details>

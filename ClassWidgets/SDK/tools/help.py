@@ -6,14 +6,14 @@ import click
 import sys
 from pathlib import Path
 
-from ClassWidgets.SDK import __version__ as sdk_version
+from ClassWidgets.SDK import PLUGIN_API_VERSION, __version__ as sdk_version
 
 
 def print_header():
     """打印帮助头部信息"""
     click.clear()
     click.secho("Class Widgets 2 Plugin SDK", fg='green', bold=True)
-    click.secho(f"版本: {sdk_version}", fg='cyan')
+    click.secho(f"SDK 版本: {sdk_version} | Plugin API: {PLUGIN_API_VERSION}", fg='cyan')
     click.secho("=" * 50, dim=True)
     click.echo("")
 
@@ -71,6 +71,19 @@ def show_commands_help():
                 "cw-plugin-pack my-plugin         # 打包插件",
                 "cw-plugin-pack --zip my-plugin  # 打包为 zip",
                 "cw-plugin-pack --output out/ my-plugin  # 指定输出目录"
+            ]
+        },
+        {
+            "name": "cw-plugin dev run",
+            "usage": "cw-plugin dev run [选项] [插件目录]",
+            "description": "直接加载开发目录中的插件并启动主程序",
+            "examples": [
+                "cw-plugin dev run                    # 自动查找宿主并运行",
+                "cw-plugin dev run --watch            # 改动后自动重启",
+                "cw-plugin dev run --app ClassWidgets-2.exe  # 指定打包版",
+                "cw-plugin dev run --source ../Class-Widgets-2  # 指定源码宿主",
+                "cw-plugin dev use 2                  # 切换 doctor 扫描出的第 2 个宿主",
+                "cw-plugin dev doctor                 # 检查宿主与兼容性"
             ]
         },
         {
@@ -187,7 +200,7 @@ def show_detailed_help(command_name: str = None):
         print_section("开发流程")
         click.echo("  1. 创建:  cw-plugin-init my-plugin")
         click.echo("  2. 开发:  编辑 my-plugin/main.py")
-        click.echo("  3. 测试:  pip install -e .")
+        click.echo("  3. 调试:  cw-plugin dev run --watch")
         click.echo("  4. 打包:  cw-plugin-pack my-plugin")
         click.echo("  5. 发布:  cw-plugin-publish --token <token>")
         click.echo("  6. 分发:  安装 .cwplugin 文件")
