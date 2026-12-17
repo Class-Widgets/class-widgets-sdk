@@ -28,6 +28,32 @@ In Plugin Plaza (Web / Class Widgets Client), [download](https://plaza.cw.rinlit
 2. 在 Class Widgets 2 -> "设置" -> "插件"中导入且启用本插件  /  
 Import and enable this plugin in "Settings" -> "Plugins" in Class Widgets 2
 
+## 开发调试 / Development
+
+在插件目录运行以下命令，SDK 会自动查找本机的 Class Widgets 2，并直接加载当前目录中的插件源码，无需复制文件或重新打包。
+
+**启动插件并监听改动（保存后自动重启）**
+```bash
+cw-plugin dev run --watch
+```
+
+**检查宿主、配置和 API 兼容性**
+```bash
+cw-plugin dev doctor
+```
+
+**列出扫描到的可用宿主**
+```bash
+cw-plugin dev use --list
+```
+
+**切换到指定宿主（传入编号或路径）**
+```bash
+cw-plugin dev use 2
+```
+
+开发数据默认隔离在 `.cwdev/work`，可通过 `.cwdev.json` 的 `shared_data` 关闭隔离；插件调试配置见 `.cwdev.json`。
+
 ## 自动发布 / Auto Release
 通过 GitHub Actions 实现自动发布功能，推送 tag 时自动生成 release。
 #
