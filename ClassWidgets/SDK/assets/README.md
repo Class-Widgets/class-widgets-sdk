@@ -84,7 +84,13 @@ git push origin v1.0.0  # 推送
 ### 贡献者们 / Contributors
 [![Contributors](http://contrib.nn.ci/api?repo=[GithubOwner_Repo])](https://github.com/[GithubOwner_Repo]/graphs/contributors)
 
-## 版权 / License
-本项目基于 MIT 协议开源，详情请参阅 [LICENSE](https://github.com/[GithubOwner_Repo]/blob/main/LICENSE) 文件。
+<!--
+### 根据需求自行放置 LICENSE ###
+### Place a LICENSE file as needed ###
+-->
 
-The project is licensed under the MIT license. Please refer to the [LICENSE](https://github.com/[GithubOwner_Repo]/blob/main/LICENSE) file for details.
+## 版权 / License
+本项目基于 [] 协议开源，详情请参阅 [LICENSE](https://github.com/[GithubOwner_Repo]/blob/main/LICENSE) 文件。
+
+The project is licensed under the [] license. Please refer to the [LICENSE](https://github.com/[GithubOwner_Repo]/blob/main/LICENSE) file for details.
+

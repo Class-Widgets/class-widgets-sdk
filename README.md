@@ -184,7 +184,7 @@ cw-plugin-pack ./my-plugin
 
 ### `cw-plugin-publish`
 
-将插件发布到 Class Widgets 插件注册中心。该命令会读取 `cwplugin.json` 并将插件元数据发送到注册中心 API。
+将插件发布到 Class Widgets 插件广场。该命令会读取 `cwplugin.json` 并将插件元数据发送到插件广场 API。
 
 ```bash
 # 发布当前目录插件（从 CWPT_TOKEN 环境变量读取令牌）
