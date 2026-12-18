@@ -142,6 +142,17 @@ cw-plugin-pack ./my-plugin
 - `.cwplugin` - Recommended plugin format
 - `.zip` - Standard archive format
 
+#### Host runtime dependency deduplication
+
+Host releases ship a `plugin-runtime.json`. `cw-plugin-pack` auto-detects it beside a local host; CI can pass `--host-manifest` or `CW_HOST_MANIFEST`.
+
+```bash
+cw-plugin-pack --host-manifest ./plugin-runtime-Windows-X64.json
+cw-plugin-pack --no-host-dedup
+```
+
+Host packages become pip constraints during full dependency resolution, then are omitted from `libs/`. If the manifest is missing/malformed, the Python runtime differs, or constraints conflict, packaging logs a warning and **falls back to bundling everything** without stopping.
+
 ### `cw-plugin-publish`
 
 Publish a plugin to the Class Widgets plugin registry. This reads `cwplugin.json` and sends the plugin metadata to the registry API.

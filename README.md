@@ -182,6 +182,17 @@ cw-plugin-pack ./my-plugin
 - `.cwplugin` - 推荐的插件格式
 - `.zip` - 标准归档格式
 
+#### 宿主运行时依赖去重
+
+主程序 Release 自带 `plugin-runtime.json`。`cw-plugin-pack` 自动读取本机宿主清单；CI 用 `--host-manifest` 或 `CW_HOST_MANIFEST` 指定。
+
+```bash
+cw-plugin-pack --host-manifest ./plugin-runtime-Windows-X64.json
+cw-plugin-pack --no-host-dedup
+```
+
+清单中的包先作为 pip constraints 完整解析依赖，解析后不再复制进 `libs/`。清单缺失/损坏、Python 环境不匹配或版本约束冲突时，打印黄色警告并**回退为完整打包**，不中断。
+
 ### `cw-plugin-publish`
 
 将插件发布到 Class Widgets 插件广场。该命令会读取 `cwplugin.json` 并将插件元数据发送到插件广场 API。
