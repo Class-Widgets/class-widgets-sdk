@@ -1,4 +1,4 @@
-"""Read and validate the host application's plugin-runtime manifest."""
+"""Read, validate and intersect host runtime manifests."""
 
 from __future__ import annotations
 
@@ -6,22 +6,23 @@ import json
 import os
 import platform
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, Sequence
 
 from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
 
 
-MANIFEST_FILENAME = "plugin-runtime.json"
 MANIFEST_KIND = "class-widgets-2-plugin-runtime"
 MANIFEST_SCHEMA = 1
 HOST_MANIFEST_ENV = "CW_HOST_MANIFEST"
+HOST_RELEASES_REPO_ENV = "CW_HOST_RELEASES_REPO"
+DEFAULT_HOST_RELEASES_REPO = "RinLit-233-shiroko/Class-Widgets-2"
 
 
 class HostRuntimeError(RuntimeError):
-    """Raised when a host runtime manifest is invalid or cannot be used."""
+    """Raised when a host runtime manifest is unavailable or invalid."""
 
 
 def _normalize_machine(value: str) -> str:
@@ -35,15 +36,42 @@ def _normalize_machine(value: str) -> str:
     }.get(normalized, normalized)
 
 
+def current_host_asset_key() -> str:
+    """Return the OS-architecture suffix used for release manifest assets."""
+
+    if sys.platform == "win32":
+        os_name = "Windows"
+    elif sys.platform == "darwin":
+        os_name = "macOS"
+    elif sys.platform.startswith("linux"):
+        os_name = "Linux"
+    else:
+        raise HostRuntimeError(f"Unsupported host platform for runtime manifest: {sys.platform}")
+
+    machine = platform.machine().lower()
+    arch = {
+        "amd64": "X64",
+        "x86_64": "X64",
+        "x64": "X64",
+        "arm64": "ARM64",
+        "aarch64": "ARM64",
+        "x86": "X86",
+        "i386": "X86",
+        "i686": "X86",
+    }.get(machine, machine.upper())
+    return f"{os_name}-{arch}"
+
+
 @dataclass(frozen=True)
 class HostRuntimeManifest:
-    """The host-owned runtime distributions and their versions."""
+    """Host-provided distributions, either from one release or an intersection."""
 
     path: Path
     host_version: str
     plugin_api_version: str
     python: Mapping[str, str]
     provides: Mapping[str, str]
+    source: Optional[str] = None
 
     @classmethod
     def load(cls, path: Path) -> "HostRuntimeManifest":
@@ -51,12 +79,24 @@ class HostRuntimeManifest:
         try:
             raw = json.loads(manifest_path.read_text(encoding="utf-8"))
         except OSError as error:
-            raise HostRuntimeError(f"无法读取宿主运行时清单 / cannot read host manifest: {error}") from error
+            raise HostRuntimeError(
+                f"无法读取宿主运行时清单 / cannot read host manifest: {error}"
+            ) from error
         except json.JSONDecodeError as error:
             raise HostRuntimeError(
-                f"宿主运行时清单不是有效 JSON / invalid host manifest JSON: {manifest_path} ({error})"
+                f"宿主运行时清单不是有效 JSON / invalid host manifest JSON: "
+                f"{manifest_path} ({error})"
             ) from error
+        return cls.from_mapping(raw, path=manifest_path, source=str(manifest_path))
 
+    @classmethod
+    def from_mapping(
+        cls,
+        raw: Any,
+        *,
+        source: str,
+        path: Optional[Path] = None,
+    ) -> "HostRuntimeManifest":
         if not isinstance(raw, dict):
             raise HostRuntimeError("宿主运行时清单顶层必须是对象 / host manifest must be an object")
         if raw.get("schema") != MANIFEST_SCHEMA:
@@ -114,11 +154,12 @@ class HostRuntimeManifest:
             provides[name] = version
 
         return cls(
-            path=manifest_path,
+            path=path or Path(source),
             host_version=host_version,
             plugin_api_version=plugin_api_version,
             python={key: str(python[key]) for key in required_python_fields},
             provides=provides,
+            source=source,
         )
 
     def check_current_interpreter(self) -> None:
@@ -144,9 +185,8 @@ class HostRuntimeManifest:
             raise HostRuntimeError(
                 "打包器 Python 环境与宿主运行时清单不一致 / "
                 "packager interpreter does not match the host runtime manifest "
-                f"({self.path}): " + "; ".join(mismatches) + ". "
-                "Use a Python environment matching the host to enable host dependency "
-                "deduplication; packaging will fall back to bundling the full dependency closure."
+                f"({self.source or self.path}): " + "; ".join(mismatches) + ". "
+                "Packaging will fall back to bundling the full dependency closure."
             )
 
     def constraint_lines(self) -> list[str]:
@@ -155,55 +195,43 @@ class HostRuntimeManifest:
         return [f"{name}=={version}" for name, version in sorted(self.provides.items())]
 
 
-def _manifest_beside_path(path: Path) -> Optional[Path]:
-    candidate = path.expanduser()
-    locations: list[Path] = []
-    if candidate.is_file():
-        locations.append(candidate.parent / MANIFEST_FILENAME)
-    elif candidate.is_dir():
-        locations.append(candidate / MANIFEST_FILENAME)
-        locations.append(candidate.parent / MANIFEST_FILENAME)
-        # macOS app bundle.
-        locations.append(candidate / "Contents" / "Resources" / MANIFEST_FILENAME)
-        locations.append(candidate / "Contents" / "MacOS" / MANIFEST_FILENAME)
+def intersect_manifests(
+    manifests: Sequence[HostRuntimeManifest],
+    *,
+    source: Optional[str] = None,
+) -> HostRuntimeManifest:
+    """Keep only distributions with the same name and version in every manifest."""
 
-    for location in locations:
-        try:
-            if location.is_file():
-                return location.resolve()
-        except OSError:
-            continue
-    return None
+    if not manifests:
+        raise HostRuntimeError("No host runtime manifests to intersect")
 
-
-def discover_host_runtime_manifest(plugin_dir: Path) -> Optional[Path]:
-    """Find a manifest next to a locally installed or source host, if present."""
-
-    # Lazy import to keep the packager's import path small.
-    from .dev_host import _auto_candidates
-
-    for raw_path in _auto_candidates(Path(plugin_dir)):
-        location = _manifest_beside_path(raw_path)
-        if location is not None:
-            return location
-    return None
+    base = manifests[0]
+    common: dict[str, str] = {}
+    for name, version in base.provides.items():
+        expected = Version(version)
+        if all(
+            (other_version := other.provides.get(name)) is not None
+            and Version(other_version) == expected
+            for other in manifests[1:]
+        ):
+            common[name] = version
+    return replace(base, provides=common, source=source or base.source)
 
 
-def locate_host_runtime_manifest(
-    plugin_dir: Path, explicit: Optional[Path] = None
-) -> Optional[Path]:
-    """Use an explicit/env manifest if given, otherwise discover one beside a local host."""
+def resolve_explicit_manifest_path(explicit: Optional[Path] = None) -> Optional[Path]:
+    """Return an explicit/env manifest path, or None when release lookup should run."""
 
     requested = explicit
     if requested is None:
         env_value = os.environ.get(HOST_MANIFEST_ENV, "").strip()
         if env_value:
             requested = Path(env_value)
-    if requested is not None:
-        manifest_path = Path(requested).expanduser().resolve()
-        if not manifest_path.is_file():
-            raise HostRuntimeError(
-                f"指定的宿主运行时清单不存在 / host runtime manifest not found: {manifest_path}"
-            )
-        return manifest_path
-    return discover_host_runtime_manifest(plugin_dir)
+    if requested is None:
+        return None
+
+    manifest_path = Path(requested).expanduser().resolve()
+    if not manifest_path.is_file():
+        raise HostRuntimeError(
+            f"指定的宿主运行时清单不存在 / host runtime manifest not found: {manifest_path}"
+        )
+    return manifest_path

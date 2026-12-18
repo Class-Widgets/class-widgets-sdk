@@ -144,14 +144,13 @@ cw-plugin-pack ./my-plugin
 
 #### Host runtime dependency deduplication
 
-Host releases ship a `plugin-runtime.json`. `cw-plugin-pack` auto-detects it beside a local host; CI can pass `--host-manifest` or `CW_HOST_MANIFEST`.
+`cw-plugin-pack` reads manifests for the latest two stable and latest two prerelease host releases, and only excludes packages with the **same name and version in every available manifest**. Missing latest-stable manifest falls back to full bundling; missing or invalid optional manifests are ignored.
 
 ```bash
+# Manual single manifest
 cw-plugin-pack --host-manifest ./plugin-runtime-Windows-X64.json
 cw-plugin-pack --no-host-dedup
 ```
-
-Host packages become pip constraints during full dependency resolution, then are omitted from `libs/`. If the manifest is missing/malformed, the Python runtime differs, or constraints conflict, packaging logs a warning and **falls back to bundling everything** without stopping.
 
 ### `cw-plugin-publish`
 

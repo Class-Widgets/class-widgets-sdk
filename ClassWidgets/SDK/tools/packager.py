@@ -15,11 +15,14 @@ from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
 
 from ClassWidgets.SDK import __plugin_api_version__, __version__ as sdk_version
+from ClassWidgets.SDK.tools.host_releases import fetch_host_runtime_policy
 from ClassWidgets.SDK.tools.host_runtime import (
+    DEFAULT_HOST_RELEASES_REPO,
     HOST_MANIFEST_ENV,
+    HOST_RELEASES_REPO_ENV,
     HostRuntimeError,
     HostRuntimeManifest,
-    locate_host_runtime_manifest,
+    resolve_explicit_manifest_path,
 )
 
 
@@ -65,12 +68,14 @@ class PluginPackager:
         source_dir: Path,
         host_manifest: Optional[Path] = None,
         use_host_dedup: bool = True,
+        host_releases_repo: str = DEFAULT_HOST_RELEASES_REPO,
     ):
         self.source_dir = source_dir.resolve()
         self.build_dir: Optional[Path] = None # 临时构建目录
         self.manifest_data: Dict[str, Any] = {}
         self.host_manifest_path = Path(host_manifest) if host_manifest is not None else None
         self.use_host_dedup = use_host_dedup
+        self.host_releases_repo = host_releases_repo
         self.host_runtime: Optional[HostRuntimeManifest] = None
 
     def pack(self, output_path: Optional[Path] = None, file_format: str = 'cwplugin') -> Path:
@@ -218,7 +223,7 @@ class PluginPackager:
             if host_runtime is not None:
                 print_info(
                     tr("Host runtime", "宿主运行时"),
-                    f"{host_runtime.host_version} ({host_runtime.path})",
+                    f"{host_runtime.host_version} ({host_runtime.source or host_runtime.path})",
                 )
                 applied = self._install_against_host_runtime(deps, lib_dir, host_runtime)
                 if not applied:
@@ -258,7 +263,7 @@ class PluginPackager:
             click.secho(f"       {tr('Reason', '原因')}: {reason}", fg="yellow")
 
     def _resolve_host_runtime(self) -> Optional[HostRuntimeManifest]:
-        """Load a usable host manifest, or warn and return None."""
+        """Build the host policy from four releases, or warn and return None."""
 
         if not self.use_host_dedup:
             return None
@@ -266,17 +271,14 @@ class PluginPackager:
             return self.host_runtime
 
         try:
-            manifest_path = locate_host_runtime_manifest(
-                self.source_dir, self.host_manifest_path
-            )
-            if manifest_path is None:
-                self._warn_host_fallback(
-                    tr("host runtime manifest not found", "未找到宿主运行时清单")
-                )
-                return None
-
-            manifest = HostRuntimeManifest.load(manifest_path)
-            manifest.check_current_interpreter()
+            explicit_path = resolve_explicit_manifest_path(self.host_manifest_path)
+            if explicit_path is not None:
+                manifest = HostRuntimeManifest.load(explicit_path)
+                manifest.check_current_interpreter()
+            else:
+                manifest, warnings = fetch_host_runtime_policy(self.host_releases_repo)
+                for warning in warnings:
+                    click.secho("    ⚠️  " + warning, fg="yellow")
         except (HostRuntimeError, OSError) as error:
             self._warn_host_fallback(str(error))
             return None
@@ -490,9 +492,16 @@ class PluginPackager:
     envvar=HOST_MANIFEST_ENV,
     default=None,
     help=tr(
-        'Host runtime manifest (auto-detected when omitted)',
-        '宿主运行时依赖清单（省略时自动查找）',
+        'Single manual manifest (overrides automatic release intersection)',
+        '手动指定单份依赖清单（覆盖自动版本交集）',
     ),
+)
+@click.option(
+    '--host-releases-repo',
+    envvar=HOST_RELEASES_REPO_ENV,
+    default=DEFAULT_HOST_RELEASES_REPO,
+    show_default=True,
+    help=tr('Host GitHub repository used to fetch release manifests', '用于获取宿主发布清单的 GitHub 仓库'),
 )
 @click.option(
     '--no-host-dedup',
@@ -508,6 +517,7 @@ def pack_plugin(
     output: Optional[str],
     file_format: str,
     host_manifest: Optional[Path],
+    host_releases_repo: str,
     no_host_dedup: bool,
 ):
     """
@@ -539,6 +549,7 @@ def pack_plugin(
             source_path,
             host_manifest=host_manifest,
             use_host_dedup=not no_host_dedup,
+            host_releases_repo=host_releases_repo,
         )
         # 传入 format 参数
         output_path = packager.pack(output_path=output, file_format=file_format)

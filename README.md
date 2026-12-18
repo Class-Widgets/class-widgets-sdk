@@ -184,14 +184,13 @@ cw-plugin-pack ./my-plugin
 
 #### 宿主运行时依赖去重
 
-主程序 Release 自带 `plugin-runtime.json`。`cw-plugin-pack` 自动读取本机宿主清单；CI 用 `--host-manifest` 或 `CW_HOST_MANIFEST` 指定。
+`cw-plugin-pack` 默认读取最新两个正式版和最新两个预发布版的同平台清单，只排除**所有可用清单中同名且同版本**的包。最新正式版无清单时回退完整打包；其余清单缺失或无效时忽略后取交集。
 
 ```bash
+# 手动指定单份清单
 cw-plugin-pack --host-manifest ./plugin-runtime-Windows-X64.json
 cw-plugin-pack --no-host-dedup
 ```
-
-清单中的包先作为 pip constraints 完整解析依赖，解析后不再复制进 `libs/`。清单缺失/损坏、Python 环境不匹配或版本约束冲突时，打印黄色警告并**回退为完整打包**，不中断。
 
 ### `cw-plugin-publish`
 
