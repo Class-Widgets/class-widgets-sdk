@@ -182,6 +182,16 @@ cw-plugin-pack ./my-plugin
 - `.cwplugin` - 推荐的插件格式
 - `.zip` - 标准归档格式
 
+#### 宿主运行时依赖去重
+
+`cw-plugin-pack` 默认读取最新两个正式版和最新两个预发布版的同平台清单，只排除**所有可用清单中同名且同版本**的包。最新正式版无清单时回退完整打包；其余清单缺失或无效时忽略后取交集。
+
+```bash
+# 手动指定单份清单
+cw-plugin-pack --host-manifest ./plugin-runtime-Windows-X64.json
+cw-plugin-pack --no-host-dedup
+```
+
 ### `cw-plugin-publish`
 
 将插件发布到 Class Widgets 插件广场。该命令会读取 `cwplugin.json` 并将插件元数据发送到插件广场 API。

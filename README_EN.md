@@ -142,6 +142,16 @@ cw-plugin-pack ./my-plugin
 - `.cwplugin` - Recommended plugin format
 - `.zip` - Standard archive format
 
+#### Host runtime dependency deduplication
+
+`cw-plugin-pack` reads manifests for the latest two stable and latest two prerelease host releases, and only excludes packages with the **same name and version in every available manifest**. Missing latest-stable manifest falls back to full bundling; missing or invalid optional manifests are ignored.
+
+```bash
+# Manual single manifest
+cw-plugin-pack --host-manifest ./plugin-runtime-Windows-X64.json
+cw-plugin-pack --no-host-dedup
+```
+
 ### `cw-plugin-publish`
 
 Publish a plugin to the Class Widgets plugin registry. This reads `cwplugin.json` and sends the plugin metadata to the registry API.
